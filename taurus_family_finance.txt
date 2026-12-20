@@ -1,0 +1,1 @@
+File Taurus Family Finance PWA sudah siap digunakan dan langsung bisa dicoba lewat tombol Preview. Untuk memasangnya di HP Android, cukup buka file ini di Chrome Android (atau host gratis seperti GitHub Pages / Netlify), lalu ketuk tombol Install Aplikasi di bagian atas atau pilih Tambahkan ke layar utama dari menu browser.

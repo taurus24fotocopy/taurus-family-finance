@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="id" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Taurus Family Finance - Manajemen Keuangan Rumah Tangga</title>
+  <meta name="description" content="Aplikasi manajemen keuangan rumah tangga modern berbasis PWA untuk Taurus Family." />
+  <meta name="theme-color" content="#0f766e" id="theme-color-meta" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Taurus Finance" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js for Category Expense Visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.6);
+    }
+    /* Smooth view transitions */
+    .tab-panel {
+      animation: fadeSlideIn 0.25s ease-out;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Toast animation */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-animate {
+      animation: toastIn 0.25s ease-out forwards;
+    }
+    /* Safe area bottom padding for mobile */
+    .pb-safe {
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 768px) {
+      .pb-safe {
+        padding-bottom: 2.5rem;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-teal-500/20">
+
+  <!-- App Container -->
+  <div class="max-w-5xl mx-auto min-h-screen flex flex-col">
+
+    <!-- Top Header / App Bar -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 sm:px-6 py-3.5">
+      <div class="flex items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white shadow-md shadow-teal-500/25 shrink-0">
+            <!-- Taurus Wallet Icon SVG -->
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+            </svg>
+          </div>
+          <div class="truncate">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-tight truncate">
+              Taurus Family Finance
+            </h1>
+            <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">
+              Keuangan Rumah Tangga Modern
+            </p>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Install PWA Button -->
+          <button
+            id="btn-install-pwa"
+            type="button"
+            onclick="handleInstallClick()"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 active:scale-95 text-white shadow-sm shadow-teal-600/20 transition cursor-pointer"
+            title="Install Aplikasi ke Layar Utama"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span class="hidden sm:inline">Install Aplikasi</span>
+            <span class="sm:hidden">Install</span>
+          </button>
+
+          <!-- Theme Toggle Button -->
+          <button
+            id="btn-theme-toggle"
+            type="button"
+            onclick="toggleTheme()"
+            class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 transition active:scale-95 cursor-pointer"
+            aria-label="Ubah Mode Terang atau Gelap"
+            title="Ubah Tema"
+          >
+            <!-- Sun Icon (shown in dark mode) -->
+            <svg id="icon-sun" class="w-5 h-5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <!-- Moon Icon (shown in light mode) -->
+            <svg id="icon-moon" class="w-5 h-5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1 mt-3 pt-2 border-t border-slate-100 dark:border-slate-800/70">
+        <button type="button" onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          Dashboard
+        </button>
+        <button type="button" onclick="switchTab('tambah')" data-nav="tambah" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+          Tambah Transaksi
+        </button>
+        <button type="button" onclick="switchTab('riwayat')" data-nav="riwayat" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+          Riwayat
+        </button>
+        <button type="button" onclick="switchTab('grafik')" data-nav="grafik" class="nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          Grafik & Cadangan
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-4 sm:px-6 py-5 pb-safe space-y-5">
+
+      <!-- Period Filter Bar (shown on Dashboard, Riwayat, Grafik) -->
+      <section id="period-filter-bar" class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 shadow-sm">
+        <div class="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <svg class="w-4 h-4 text-teal-600 dark:text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span>Periode Laporan</span>
+        </div>
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <select id="filter-month" onchange="onPeriodChange()" class="flex-1 sm:flex-none bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-sm rounded-xl px-3 py-2 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none">
+            <option value="0">Januari</option>
+            <option value="1">Februari</option>
+            <option value="2">Maret</option>
+            <option value="3">April</option>
+            <option value="4">Mei</option>
+            <option value="5">Juni</option>
+            <option value="6">Juli</option>
+            <option value="7">Agustus</option>
+            <option value="8">September</option>
+            <option value="9">Oktober</option>
+            <option value="10">November</option>
+            <option value="11">Desember</option>
+          </select>
+          <select id="filter-year" onchange="onPeriodChange()" class="w-28 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 text-sm rounded-xl px-3 py-2 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none">
+            <!-- Populated by JS -->
+          </select>
+        </div>
+      </section>
+
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel space-y-5">
+        <!-- Balance Hero Card -->
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-600 text-white p-5 sm:p-7 shadow-lg shadow-teal-700/20">
+          <!-- Decorative circles -->
+          <div class="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-white/10 blur-xl pointer-events-none"></div>
+          <div class="absolute -bottom-12 -left-10 w-36 h-36 rounded-full bg-emerald-300/15 blur-xl pointer-events-none"></div>
+
+          <div class="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <p class="text-teal-100 text-xs sm:text-sm font-medium uppercase tracking-wider">
+                Saldo Total Keluarga
+              </p>
+              <h2 id="total-balance" class="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1">
+                Rp 0
+              </h2>
+              <p id="period-label" class="text-teal-100/90 text-xs mt-2">
+                Menampilkan ringkasan bulan ini
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openQuickAdd('pemasukan')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                Pemasukan
+              </button>
+              <button type="button" onclick="openQuickAdd('pengeluaran')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-2xl bg-slate-900/25 hover:bg-slate-900/40 backdrop-blur-sm text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 active:scale-95 cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>
+                Pengeluaran
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly Income & Expense Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Pemasukan Bulan Ini -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Pemasukan Bulan Ini</p>
+              <p id="monthly-income" class="text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 truncate mt-0.5">
+                Rp 0
+              </p>
+            </div>
+          </div>
+
+          <!-- Pengeluaran Bulan Ini -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Pengeluaran Bulan Ini</p>
+              <p id="monthly-expense" class="text-xl sm:text-2xl font-bold text-rose-600 dark:text-rose-400 truncate mt-0.5">
+                Rp 0
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Transactions Preview -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+          <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+            <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+              Transaksi Terbaru
+            </h3>
+            <button type="button" onclick="switchTab('riwayat')" class="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline cursor-pointer">
+              Lihat Semua →
+            </button>
+          </div>
+          <div id="dashboard-recent-list" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: TAMBAH TRANSAKSI -->
+      <section id="tab-tambah" class="tab-panel hidden">
+        <div class="max-w-2xl mx-auto bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 sm:p-7 shadow-sm">
+          <div class="mb-6">
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+              Tambah Transaksi Baru
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Catat pemasukan atau pengeluaran rumah tangga agar keuangan selalu terkontrol.
+            </p>
+          </div>
+
+          <form id="transaction-form" onsubmit="handleAddTransaction(event)" class="space-y-5">
+            <!-- Jenis Transaksi Toggle -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                Jenis Transaksi
+              </label>
+              <div class="grid grid-cols-2 gap-3 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl">
+                <label class="cursor-pointer">
+                  <input type="radio" name="tx-type" value="pemasukan" class="peer sr-only" checked onchange="updateCategoryOptions()" />
+                  <div class="py-2.5 px-4 rounded-xl text-center text-sm font-semibold text-slate-600 dark:text-slate-300 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:shadow-sm transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+                    Pemasukan
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="tx-type" value="pengeluaran" class="peer sr-only" onchange="updateCategoryOptions()" />
+                  <div class="py-2.5 px-4 rounded-xl text-center text-sm font-semibold text-slate-600 dark:text-slate-300 peer-checked:bg-rose-600 peer-checked:text-white peer-checked:shadow-sm transition flex items-center justify-center gap-1.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                    Pengeluaran
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Nominal -->
+            <div>
+              <label for="tx-amount" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                Nominal (Rupiah)
+              </label>
+              <div class="relative">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-slate-500 dark:text-slate-400">Rp</span>
+                <input
+                  type="number"
+                  id="tx-amount"
+                  min="1"
+                  step="1"
+                  required
+                  placeholder="Contoh: 150000"
+                  class="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-base font-semibold text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition"
+                />
+              </div>
+            </div>
+
+            <!-- Kategori & Tanggal Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="tx-category" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                  Kategori Rumah Tangga
+                </label>
+                <select
+                  id="tx-category"
+                  required
+                  class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition"
+                >
+                  <option value="Gaji">Gaji</option>
+                  <option value="Usaha">Usaha</option>
+                  <option value="Belanja Dapur">Belanja Dapur</option>
+                  <option value="Listrik & Air">Listrik & Air</option>
+                  <option value="Pendidikan">Pendidikan</option>
+                  <option value="Transportasi">Transportasi</option>
+                  <option value="Kesehatan">Kesehatan</option>
+                  <option value="Tabungan">Tabungan</option>
+                  <option value="Lain-lain">Lain-lain</option>
+                </select>
+              </div>
+              <div>
+                <label for="tx-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                  Tanggal
+                </label>
+                <input
+                  type="date"
+                  id="tx-date"
+                  required
+                  class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition"
+                />
+              </div>
+            </div>
+
+            <!-- Catatan -->
+            <div>
+              <label for="tx-note" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                Catatan (Opsional)
+              </label>
+              <input
+                type="text"
+                id="tx-note"
+                placeholder="Misal: Belanja bulanan di pasar, bayar PLN, dll."
+                maxlength="100"
+                class="w-full px-4 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition"
+              />
+            </div>
+
+            <!-- Submit Button -->
+            <button
+              type="submit"
+              class="w-full py-3.5 px-6 rounded-2xl bg-teal-600 hover:bg-teal-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-teal-600/20 transition cursor-pointer"
+            >
+              Simpan Transaksi
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- TAB 3: RIWAYAT TRANSAKSI -->
+      <section id="tab-riwayat" class="tab-panel hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <!-- Search Input -->
+            <div class="relative flex-1">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input
+                type="text"
+                id="search-tx"
+                oninput="renderHistory()"
+                placeholder="Cari kategori atau catatan..."
+                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 outline-none"
+              />
+            </div>
+
+            <!-- Type Filter -->
+            <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+              <button type="button" onclick="setTypeFilter('semua')" data-type-filter="semua" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">
+                Semua
+              </button>
+              <button type="button" onclick="setTypeFilter('pemasukan')" data-type-filter="pemasukan" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">
+                Pemasukan
+              </button>
+              <button type="button" onclick="setTypeFilter('pengeluaran')" data-type-filter="pengeluaran" class="type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">
+                Pengeluaran
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
+            <h3 class="font-bold text-sm text-slate-900 dark:text-white">Daftar Transaksi</h3>
+            <span id="history-count" class="text-xs font-medium text-slate-500 dark:text-slate-400">0 data</span>
+          </div>
+          <div id="history-list" class="divide-y divide-slate-100 dark:divide-slate-800">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: GRAFIK & CADANGAN DATA -->
+      <section id="tab-grafik" class="tab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Chart Card -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
+            <h3 class="font-bold text-base text-slate-900 dark:text-white mb-1">
+              Pengeluaran per Kategori
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+              Visualisasi distribusi pengeluaran rumah tangga pada periode terpilih.
+            </p>
+            <div class="relative h-64 sm:h-72 flex items-center justify-center">
+              <canvas id="expense-chart"></canvas>
+              <div id="chart-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center text-slate-400 dark:text-slate-500">
+                <svg class="w-12 h-12 mb-2 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>
+                </svg>
+                <p class="text-sm font-medium">Belum ada pengeluaran pada bulan ini</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Category Breakdown + Export Card -->
+          <div class="space-y-5">
+            <!-- Breakdown list -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
+              <h3 class="font-bold text-base text-slate-900 dark:text-white mb-3">
+                Rincian Kategori Pengeluaran
+              </h3>
+              <div id="category-breakdown-list" class="space-y-3">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <!-- Backup & Export -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm">
+              <h3 class="font-bold text-base text-slate-900 dark:text-white mb-1">
+                Cadangan Data (Lokal)
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                Semua data tersimpan aman di perangkat Anda. Ekspor berkala untuk cadangan.
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" onclick="exportData('json')" class="px-4 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 dark:bg-teal-600 dark:hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Export JSON
+                </button>
+                <button type="button" onclick="exportData('csv')" class="px-4 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+                  Export CSV
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="px-4 sm:px-6 pt-4 pb-24 md:pb-6 border-t border-slate-200/80 dark:border-slate-800/80 text-center">
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        &copy; <span id="current-year"></span> <span class="font-semibold text-teal-700 dark:text-teal-400">Taurus Family</span>. All rights reserved.
+      </p>
+      <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+        Taurus Family Finance &bull; Aplikasi PWA Keuangan Rumah Tangga
+      </p>
+    </footer>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200/90 dark:border-slate-800 px-2 py-2 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+    <button type="button" onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn-mobile flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition cursor-pointer">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" onclick="switchTab('riwayat')" data-nav="riwayat" class="nav-btn-mobile flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition cursor-pointer">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+      <span>Riwayat</span>
+    </button>
+    <button type="button" onclick="switchTab('tambah')" data-nav="tambah" class="flex flex-col items-center -mt-6 cursor-pointer" aria-label="Tambah Transaksi">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-lg shadow-teal-600/35 flex items-center justify-center border-4 border-slate-50 dark:border-slate-950 active:scale-95 transition">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      </div>
+      <span class="text-[10px] font-semibold text-teal-600 dark:text-teal-400 mt-1">Tambah</span>
+    </button>
+    <button type="button" onclick="switchTab('grafik')" data-nav="grafik" class="nav-btn-mobile flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition cursor-pointer">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+      <span>Grafik</span>
+    </button>
+    <button type="button" onclick="handleInstallClick()" class="flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-slate-500 dark:text-slate-400 cursor-pointer">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Install</span>
+    </button>
+  </nav>
+
+  <!-- Modal: Install PWA Guide -->
+  <div id="install-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-teal-100 dark:bg-teal-500/15 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        </div>
+        <button type="button" onclick="closeInstallModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div>
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">Install di Layar Utama</h3>
+        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+          Browser Anda belum menampilkan tombol install otomatis. Anda bisa memasang <strong>Taurus Family Finance</strong> secara manual:
+        </p>
+      </div>
+      <ol class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-2 list-decimal list-inside bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-2xl">
+        <li>Di <strong>Chrome Android</strong>, ketuk ikon menu titik tiga (<strong>⋮</strong>) di pojok kanan atas.</li>
+        <li>Pilih <strong>Tambahkan ke layar utama</strong> atau <strong>Install app</strong>.</li>
+        <li>Konfirmasi dengan menekan <strong>Install</strong>.</li>
+      </ol>
+      <button type="button" onclick="closeInstallModal()" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition cursor-pointer">
+        Mengerti
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal: Delete Confirmation (No native confirm) -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xs w-full p-6 shadow-2xl space-y-4 text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-100 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      </div>
+      <div>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white">Hapus Transaksi?</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          Data transaksi yang dihapus tidak dapat dikembalikan.
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeDeleteModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold transition cursor-pointer">
+          Batal
+        </button>
+        <button type="button" onclick="confirmDeleteTransaction()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition cursor-pointer">
+          Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="hidden fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-xl whitespace-nowrap"></div>
+
+  <script>
+    /* =========================================================================
+     * 1. PWA Manifest Setup (Dynamic Blob URL for single-file portability)
+     * ========================================================================= */
+    (function setupPWAManifest() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0f766e"/><path d="M368 176v-36a20 20 0 0 0-20-20H144a36 36 0 0 0 0 72h232a20 20 0 0 1 20 20v64h-56a36 36 0 0 0 0 72h56a20 20 0 0 1 20 20v0a20 20 0 0 1-20 20H144a36 36 0 0 1-36-36V156" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+      const manifest = {
+        name: 'Taurus Family Finance',
+        short_name: 'Taurus Finance',
+        description: 'Aplikasi manajemen keuangan rumah tangga modern untuk Taurus Family.',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#0f172a',
+        theme_color: '#0f766e',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+      try {
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = URL.createObjectURL(blob);
+        document.head.appendChild(link);
+      } catch (e) {
+        console.warn('Manifest setup skipped:', e);
+      }
+    })();
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    function handleInstallClick() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((choice) => {
+          if (choice.outcome === 'accepted') {
+            showToast('Terima kasih! Aplikasi sedang dipasang.');
+          }
+          deferredPrompt = null;
+        });
+      } else {
+        document.getElementById('install-modal').classList.remove('hidden');
+      }
+    }
+
+    function closeInstallModal() {
+      document.getElementById('install-modal').classList.add('hidden');
+    }
+
+    /* =========================================================================
+     * 2. State Management & Sample Data
+     * ========================================================================= */
+    const STORAGE_KEY = 'taurus_family_finance_tx_v1';
+    const THEME_KEY = 'taurus_family_finance_theme_v1';
+
+    const MONTH_NAMES = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+
+    const CATEGORY_COLORS = {
+      'Gaji': '#10b981',
+      'Usaha': '#14b8a6',
+      'Belanja Dapur': '#f59e0b',
+      'Listrik & Air': '#3b82f6',
+      'Pendidikan': '#8b5cf6',
+      'Transportasi': '#06b6d4',
+      'Kesehatan': '#ef4444',
+      'Tabungan': '#6366f1',
+      'Lain-lain': '#64748b'
+    };
+
+    const CATEGORY_EMOJIS = {
+      'Gaji': '💼',
+      'Usaha': '🏪',
+      'Belanja Dapur': '🛒',
+      'Listrik & Air': '💡',
+      'Pendidikan': '🎓',
+      'Transportasi': '🛵',
+      'Kesehatan': '🏥',
+      'Tabungan': '💰',
+      'Lain-lain': '📌'
+    };
+
+    let transactions = [];
+    let currentTab = 'dashboard';
+    let currentTypeFilter = 'semua';
+    let selectedMonth = new Date().getMonth();
+    let selectedYear = new Date().getFullYear();
+    let deleteTargetId = null;
+    let expenseChartInstance = null;
+
+    function loadTransactions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          transactions = JSON.parse(raw);
+          return;
+        }
+      } catch (e) {
+        console.error('Failed to load transactions:', e);
+      }
+      // Seed realistic sample data on first visit so UI feels alive
+      const today = new Date();
+      const y = today.getFullYear();
+      const m = String(today.getMonth() + 1).padStart(2, '0');
+      transactions = [
+        { id: 'seed-1', type: 'pemasukan', category: 'Gaji', amount: 8500000, date: `${y}-${m}-01`, note: 'Gaji bulanan utama' },
+        { id: 'seed-2', type: 'pemasukan', category: 'Usaha', amount: 1750000, date: `${y}-${m}-05`, note: 'Hasil penjualan usaha rumah' },
+        { id: 'seed-3', type: 'pengeluaran', category: 'Belanja Dapur', amount: 1250000, date: `${y}-${m}-06`, note: 'Belanja kebutuhan dapur & beras' },
+        { id: 'seed-4', type: 'pengeluaran', category: 'Listrik & Air', amount: 480000, date: `${y}-${m}-08`, note: 'Token listrik & tagihan PDAM' },
+        { id: 'seed-5', type: 'pengeluaran', category: 'Transportasi', amount: 350000, date: `${y}-${m}-10`, note: 'BBM & servis ringan' },
+        { id: 'seed-6', type: 'pengeluaran', category: 'Pendidikan', amount: 650000, date: `${y}-${m}-12`, note: 'SPP & buku sekolah anak' },
+        { id: 'seed-7', type: 'pengeluaran', category: 'Tabungan', amount: 1500000, date: `${y}-${m}-15`, note: 'Dana darurat keluarga' }
+      ];
+      saveTransactions();
+    }
+
+    function saveTransactions() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+      } catch (e) {
+        showToast('Gagal menyimpan ke penyimpanan lokal.');
+      }
+    }
+
+    /* =========================================================================
+     * 3. Theme Management (Light / Dark)
+     * ========================================================================= */
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = saved ? saved === 'dark' : prefersDark;
+      applyTheme(isDark);
+    }
+
+    function applyTheme(isDark) {
+      const html = document.documentElement;
+      const meta = document.getElementById('theme-color-meta');
+      if (isDark) {
+        html.classList.add('dark');
+        if (meta) meta.setAttribute('content', '#0f172a');
+      } else {
+        html.classList.remove('dark');
+        if (meta) meta.setAttribute('content', '#0f766e');
+      }
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      if (currentTab === 'grafik') {
+        renderChart();
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(!isDark);
+    }
+
+    /* =========================================================================
+     * 4. Formatting & Helpers
+     * ========================================================================= */
+    function formatRupiah(num) {
+      const value = Number(num) || 0;
+      return 'Rp ' + value.toLocaleString('id-ID');
+    }
+
+    function formatDateIndo(dateStr) {
+      if (!dateStr) return '-';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      if (!y || !m || !d) return dateStr;
+      return `${d} ${MONTH_NAMES[m - 1].slice(0, 3)} ${y}`;
+    }
+
+    function getFilteredByPeriod() {
+      return transactions
+        .filter((tx) => {
+          const [y, m] = tx.date.split('-').map(Number);
+          return y === selectedYear && (m - 1) === selectedMonth;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('hidden', 'toast-animate');
+      void toast.offsetWidth; // trigger reflow
+      toast.classList.add('toast-animate');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    /* =========================================================================
+     * 5. Navigation & UI Updates
+     * ========================================================================= */
+    function populateYearFilter() {
+      const select = document.getElementById('filter-year');
+      const currentY = new Date().getFullYear();
+      const years = new Set([currentY - 1, currentY, currentY + 1]);
+      transactions.forEach((tx) => {
+        const y = Number(tx.date.split('-')[0]);
+        if (y) years.add(y);
+      });
+      const sorted = Array.from(years).sort((a, b) => b - a);
+      select.innerHTML = sorted.map((y) => `<option value="${y}">${y}</option>`).join('');
+      select.value = String(selectedYear);
+      document.getElementById('filter-month').value = String(selectedMonth);
+    }
+
+    function onPeriodChange() {
+      selectedMonth = Number(document.getElementById('filter-month').value);
+      selectedYear = Number(document.getElementById('filter-year').value);
+      renderAll();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-panel').forEach((el) => el.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      // Show/hide period filter bar
+      const periodBar = document.getElementById('period-filter-bar');
+      if (tab === 'tambah') {
+        periodBar.classList.add('hidden');
+      } else {
+        periodBar.classList.remove('hidden');
+      }
+
+      // Desktop nav styles
+      document.querySelectorAll('.nav-btn-desktop').forEach((btn) => {
+        const active = btn.dataset.nav === tab;
+        btn.className = `nav-btn-desktop px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-2 cursor-pointer ${
+          active
+            ? 'bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300'
+            : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`;
+      });
+
+      // Mobile nav styles
+      document.querySelectorAll('.nav-btn-mobile').forEach((btn) => {
+        const active = btn.dataset.nav === tab;
+        btn.className = `nav-btn-mobile flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition cursor-pointer ${
+          active
+            ? 'text-teal-600 dark:text-teal-400'
+            : 'text-slate-500 dark:text-slate-400'
+        }`;
+      });
+
+      if (tab === 'grafik') {
+        renderChart();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openQuickAdd(type) {
+      const radio = document.querySelector(`input[name="tx-type"][value="${type}"]`);
+      if (radio) radio.checked = true;
+      updateCategoryOptions();
+      switchTab('tambah');
+    }
+
+    function updateCategoryOptions() {
+      const type = document.querySelector('input[name="tx-type"]:checked').value;
+      const catSelect = document.getElementById('tx-category');
+      if (type === 'pemasukan' && !['Gaji', 'Usaha', 'Lain-lain'].includes(catSelect.value)) {
+        catSelect.value = 'Gaji';
+      } else if (type === 'pengeluaran' && ['Gaji', 'Usaha'].includes(catSelect.value)) {
+        catSelect.value = 'Belanja Dapur';
+      }
+    }
+
+    function handleAddTransaction(e) {
+      e.preventDefault();
+      const type = document.querySelector('input[name="tx-type"]:checked').value;
+      const amount = Number(document.getElementById('tx-amount').value);
+      const category = document.getElementById('tx-category').value;
+      const date = document.getElementById('tx-date').value;
+      const note = document.getElementById('tx-note').value.trim();
+
+      if (!amount || amount <= 0 || !date) {
+        showToast('Mohon isi nominal dan tanggal dengan benar.');
+        return;
+      }
+
+      const newTx = {
+        id: 'tx-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        type,
+        category,
+        amount,
+        date,
+        note
+      };
+
+      transactions.unshift(newTx);
+      saveTransactions();
+
+      // Sync period view to the added transaction's month/year
+      const [y, m] = date.split('-').map(Number);
+      selectedYear = y;
+      selectedMonth = m - 1;
+      populateYearFilter();
+
+      // Reset form inputs
+      document.getElementById('tx-amount').value = '';
+      document.getElementById('tx-note').value = '';
+
+      renderAll();
+      showToast('Transaksi berhasil disimpan!');
+      switchTab('dashboard');
+    }
+
+    function requestDeleteTransaction(id) {
+      deleteTargetId = id;
+      document.getElementById('delete-modal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      deleteTargetId = null;
+      document.getElementById('delete-modal').classList.add('hidden');
+    }
+
+    function confirmDeleteTransaction() {
+      if (!deleteTargetId) return;
+      transactions = transactions.filter((tx) => tx.id !== deleteTargetId);
+      saveTransactions();
+      closeDeleteModal();
+      renderAll();
+      showToast('Transaksi berhasil dihapus.');
+    }
+
+    function setTypeFilter(type) {
+      currentTypeFilter = type;
+      document.querySelectorAll('.type-filter-btn').forEach((btn) => {
+        const active = btn.dataset.typeFilter === type;
+        btn.className = `type-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+          active
+            ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-sm'
+            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+        }`;
+      });
+      renderHistory();
+    }
+
+    function createTransactionRowHTML(tx, allowDelete = false) {
+      const isIncome = tx.type === 'pemasukan';
+      const emoji = CATEGORY_EMOJIS[tx.category] || '📌';
+      const safeNote = tx.note ? tx.note.replace(/[<>]/g, '') : '';
+      return `
+        <div class="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-lg shrink-0 ${
+              isIncome ? 'bg-emerald-50 dark:bg-emerald-500/10' : 'bg-rose-50 dark:bg-rose-500/10'
+            }">
+              ${emoji}
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-slate-900 dark:text-white truncate">${tx.category}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                ${formatDateIndo(tx.date)}${safeNote ? ' • ' + safeNote : ''}
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <span class="text-sm font-bold ${
+              isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+            }">
+              ${isIncome ? '+' : '-'} ${formatRupiah(tx.amount)}
+            </span>
+            ${
+              allowDelete
+                ? `<button type="button" onclick="requestDeleteTransaction('${tx.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition cursor-pointer" title="Hapus Transaksi">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>`
+                : ''
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboard() {
+      // Total overall balance
+      const totalAllIncome = transactions.filter((t) => t.type === 'pemasukan').reduce((s, t) => s + Number(t.amount), 0);
+      const totalAllExpense = transactions.filter((t) => t.type === 'pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
+      const balance = totalAllIncome - totalAllExpense;
+
+      // Monthly totals
+      const periodTx = getFilteredByPeriod();
+      const monthIncome = periodTx.filter((t) => t.type === 'pemasukan').reduce((s, t) => s + Number(t.amount), 0);
+      const monthExpense = periodTx.filter((t) => t.type === 'pengeluaran').reduce((s, t) => s + Number(t.amount), 0);
+
+      document.getElementById('total-balance').textContent = formatRupiah(balance);
+      document.getElementById('monthly-income').textContent = formatRupiah(monthIncome);
+      document.getElementById('monthly-expense').textContent = formatRupiah(monthExpense);
+      document.getElementById('period-label').textContent = `Periode aktif: ${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
+
+      const recentEl = document.getElementById('dashboard-recent-list');
+      if (periodTx.length === 0) {
+        recentEl.innerHTML = `
+          <div class="p-8 text-center text-slate-400 dark:text-slate-500 text-sm">
+            Belum ada transaksi pada ${MONTH_NAMES[selectedMonth]} ${selectedYear}.
+          </div>`;
+      } else {
+        recentEl.innerHTML = periodTx.slice(0, 5).map((tx) => createTransactionRowHTML(tx, false)).join('');
+      }
+    }
+
+    function renderHistory() {
+      const query = document.getElementById('search-tx').value.trim().toLowerCase();
+      let list = getFilteredByPeriod();
+
+      if (currentTypeFilter !== 'semua') {
+        list = list.filter((tx) => tx.type === currentTypeFilter);
+      }
+      if (query) {
+        list = list.filter((tx) =>
+          tx.category.toLowerCase().includes(query) ||
+          (tx.note && tx.note.toLowerCase().includes(query))
+        );
+      }
+
+      document.getElementById('history-count').textContent = `${list.length} transaksi`;
+      const container = document.getElementById('history-list');
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="p-10 text-center text-slate-400 dark:text-slate-500 text-sm">
+            Tidak ada transaksi yang cocok dengan filter Anda.
+          </div>`;
+      } else {
+        container.innerHTML = list.map((tx) => createTransactionRowHTML(tx, true)).join('');
+      }
+    }
+
+    function renderChart() {
+      const expenses = getFilteredByPeriod().filter((tx) => tx.type === 'pengeluaran');
+      const grouped = {};
+      expenses.forEach((tx) => {
+        grouped[tx.category] = (grouped[tx.category] || 0) + Number(tx.amount);
+      });
+
+      const entries = Object.entries(grouped).sort((a, b) => b[1] - a[1]);
+      const totalExpense = entries.reduce((sum, [, val]) => sum + val, 0);
+
+      const canvas = document.getElementById('expense-chart');
+      const emptyEl = document.getElementById('chart-empty');
+      const breakdownEl = document.getElementById('category-breakdown-list');
+
+      if (expenseChartInstance) {
+        expenseChartInstance.destroy();
+        expenseChartInstance = null;
+      }
+
+      if (entries.length === 0) {
+        canvas.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        breakdownEl.innerHTML = `<p class="text-sm text-slate-400 dark:text-slate-500">Belum ada data pengeluaran untuk ditampilkan.</p>`;
+        return;
+      }
+
+      canvas.classList.remove('hidden');
+      emptyEl.classList.add('hidden');
+
+      const labels = entries.map(([cat]) => cat);
+      const data = entries.map(([, val]) => val);
+      const colors = labels.map((cat) => CATEGORY_COLORS[cat] || '#64748b');
+      const isDark = document.documentElement.classList.contains('dark');
+
+      expenseChartInstance = new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{
+            data,
+            backgroundColor: colors,
+            borderWidth: 2,
+            borderColor: isDark ? '#0f172a' : '#ffffff',
+            hoverOffset: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '64%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: isDark ? '#cbd5e1' : '#334155',
+                padding: 12,
+                boxWidth: 12,
+                font: { size: 11, family: 'Inter, sans-serif' }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const pct = totalExpense ? ((ctx.raw / totalExpense) * 100).toFixed(1) : 0;
+                  return ` ${formatRupiah(ctx.raw)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      // Render progress bars breakdown
+      breakdownEl.innerHTML = entries.map(([cat, val]) => {
+        const pct = totalExpense ? Math.round((val / totalExpense) * 100) : 0;
+        const color = CATEGORY_COLORS[cat] || '#64748b';
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs sm:text-sm">
+              <span class="font-medium text-slate-700 dark:text-slate-200">${CATEGORY_EMOJIS[cat] || '📌'} ${cat}</span>
+              <span class="font-bold text-slate-900 dark:text-white">${formatRupiah(val)} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background-color:${color};"></div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderHistory();
+      if (currentTab === 'grafik') {
+        renderChart();
+      }
+    }
+
+    /* =========================================================================
+     * 6. Export Data (JSON / CSV)
+     * ========================================================================= */
+    function exportData(format) {
+      if (transactions.length === 0) {
+        showToast('Belum ada data untuk diekspor.');
+        return;
+      }
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      let content = '';
+      let mime = '';
+      let filename = '';
+
+      if (format === 'json') {
+        content = JSON.stringify(transactions, null, 2);
+        mime = 'application/json';
+        filename = `taurus-family-finance-${dateStamp}.json`;
+      } else {
+        const header = ['Tanggal', 'Jenis', 'Kategori', 'Nominal', 'Catatan'];
+        const rows = transactions.map((tx) => [
+          tx.date,
+          tx.type,
+          `"${tx.category.replace(/"/g, '""')}"`,
+          tx.amount,
+          `"${(tx.note || '').replace(/"/g, '""')}"`
+        ]);
+        content = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+        mime = 'text/csv;charset=utf-8;';
+        filename = `taurus-family-finance-${dateStamp}.csv`;
+      }
+
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Data berhasil diekspor ke ${format.toUpperCase()}!`);
+    }
+
+    /* =========================================================================
+     * 7. Initialization
+     * ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      // Dynamic footer year
+      document.getElementById('current-year').textContent = new Date().getFullYear();
+
+      // Default date input to today
+      document.getElementById('tx-date').value = new Date().toISOString().slice(0, 10);
+
+      initTheme();
+      loadTransactions();
+      populateYearFilter();
+      setTypeFilter('semua');
+      switchTab('dashboard');
+      renderAll();
+    });
+  </script>
+</body>
+</html>
